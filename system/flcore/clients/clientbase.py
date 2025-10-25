@@ -68,6 +68,53 @@ class Client(object):
         for new_param, old_param in zip(model.parameters(), self.model.parameters()):
             old_param.data = new_param.data.clone()
 
+    def set_extra_info(self, extra_info, num_batches: int = 1):
+        """Receive extra info from server and compute local_loss_on_global.
+
+        By default, compute loss on one training batch to approximate Li(wt).
+        This method is called by servers that send additional info (e.g., Lg).
+        """
+        # store the provided info
+        self.extra_info = dict(extra_info)
+
+        # Compute a quick estimate of the loss of the received global model on local data
+        try:
+            self.model.eval()
+            loader = self.load_train_data()
+            total_loss = 0.0
+            total_samples = 0
+            with torch.no_grad():
+                for i, (x, y) in enumerate(loader):
+                    if type(x) == type([]):
+                        x[0] = x[0].to(self.device)
+                    else:
+                        x = x.to(self.device)
+                    y = y.to(self.device)
+                    output = self.model(x)
+                    loss = self.loss(output, y)
+                    batch_n = y.shape[0]
+                    total_loss += loss.item() * batch_n
+                    total_samples += batch_n
+                    if i + 1 >= num_batches:
+                        break
+
+            if total_samples > 0:
+                self.extra_info['local_loss_on_global'] = total_loss / total_samples
+            else:
+                self.extra_info['local_loss_on_global'] = None
+        except Exception as e:
+            # never fail the server because of this; log and set None
+            print(f"Warning: computing local_loss_on_global failed for client {getattr(self, 'id', '<unknown>')}: {e}")
+            self.extra_info['local_loss_on_global'] = None
+
+    def clear_extra_info(self):
+        """Clear any attached extra_info to avoid stale data across rounds."""
+        if hasattr(self, 'extra_info'):
+            try:
+                del self.extra_info
+            except Exception:
+                pass
+
     def clone_model(self, model, target):
         for param, target_param in zip(model.parameters(), target.parameters()):
             target_param.data = param.data.clone()

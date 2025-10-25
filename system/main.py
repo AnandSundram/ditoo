@@ -20,6 +20,7 @@ from flcore.servers.serverlocal import Local
 from flcore.servers.serverper import FedPer
 from flcore.servers.serverapfl import APFL
 from flcore.servers.serverditto import Ditto
+from flcore.servers.serverdittoa import ServerDittoA
 from flcore.servers.serverrep import FedRep
 from flcore.servers.serverphp import FedPHP
 from flcore.servers.serverbn import FedBN
@@ -221,6 +222,10 @@ def run(args):
 
         elif args.algorithm == "Ditto":
             server = Ditto(args, i)
+
+        elif args.algorithm == "DittoA":
+            # Create the DittoA server (ServerDittoA expects args and run index)
+            server = ServerDittoA(args, i)
 
         elif args.algorithm == "FedRep":
             args.head = copy.deepcopy(args.model.fc)
@@ -498,6 +503,15 @@ if __name__ == "__main__":
     parser.add_argument('-ca', "--fedcross_alpha", type=float, default=0.99)
     parser.add_argument('-cmss', "--collaberative_model_select_strategy", type=int, default=1)
 
+    # FedDittoA specific arguments (use unique names to avoid clashes with other algorithms)
+    # Use --dittoa_alpha to avoid conflicts with other algorithms that may define --alpha
+    parser.add_argument("--dittoa_alpha", type=float, default=0.1,
+                        help="DittoA-specific sensitivity gain (alpha). Use --dittoa_alpha to avoid clashes.")
+    parser.add_argument("--dittoa_tau", type=float, default=0.5,
+                        help="DittoA-specific clipping threshold (tau) for adaptive lambda")
+    # Use a DittoA-specific beta flag to avoid conflicts with other algorithms
+    parser.add_argument("--dittoa_beta", type=float, default=0.9,
+                        help="DittoA-specific EMA smoothing factor (beta) for global reference loss")
 
     args = parser.parse_args()
 

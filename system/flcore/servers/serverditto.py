@@ -3,13 +3,16 @@ import time
 from flcore.clients.clientditto import clientDitto
 from flcore.servers.serverbase import Server
 from threading import Thread
+from utils.data_utils import read_client_data
 
 
-class Ditto(Server):
+class Ditto(Server):  # Changed from ServerDitto to Ditto
     def __init__(self, args, times):
         super().__init__(args, times)
 
-        # select slow clients
+        # follow the same initialization pattern as other servers:
+        # 1) set which clients are slow
+        # 2) create client instances via set_clients
         self.set_slow_clients()
         self.set_clients(clientDitto)
 
